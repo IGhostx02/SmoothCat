@@ -12,6 +12,8 @@
 The same 24 wheel clicks, first in plain Windows, then with SmoothCat.
 
 <a href="../../releases/latest"><img src="docs/button-download.webp" height="52" alt="Download for Windows"></a>
+&nbsp;
+<a href="#see-it-in-31-seconds"><img src="docs/button-watch-demo.webp" height="52" alt="Watch the 31-second demo"></a>
 
 Free and open source under the [MIT license](LICENSE). For Windows 10 and 11.
 
@@ -22,6 +24,10 @@ Free and open source under the [MIT license](LICENSE). For Windows 10 and 11.
 A normal mouse wheel moves the page in jumps. SmoothCat catches each wheel click and plays it back as a short, eased glide, like a laptop trackpad or a phone. It works in your browser, your editor, Explorer, Office and chat apps, because it works at the wheel and not inside any one program.
 
 It lives in the tray. Set it up once and forget about it.
+
+## See it in 31 seconds
+
+https://github.com/user-attachments/assets/8990525f-ce1d-424f-b26a-055c81097021
 
 ## Features
 
@@ -72,7 +78,7 @@ You shouldn't have to take my word for it. Here is what you can check yourself.
 |:--|:--|
 | **Built in public** | GitHub Actions builds every release from the source in this repository. Read [the workflow](.github/workflows/release.yml), or open the exact run linked on each release page. |
 | **Checksum** | Each release lists the SHA-256 of the exe and includes a `SHA256SUMS.txt`. |
-| **Antivirus** | Each release page links the [VirusTotal](https://www.virustotal.com) report for that exact file. |
+| **Antivirus** | On [VirusTotal](https://www.virustotal.com/gui/file/24cffbeb5698a2c5a3cbe2fc159025f41fda2aeff027e75522841feeaa3f6770), **1 of 69** engines flags the 1.0.0 exe. Microsoft, Kaspersky, BitDefender, ESET and Malwarebytes find nothing. Each release page links its own report. |
 | **Source** | All of it is here, including the part that reads your mouse wheel. |
 
 To check your download, run this in PowerShell and compare the result with the hash on the release page:
@@ -82,10 +88,12 @@ Get-FileHash .\smoothcat.exe
 ```
 
 <details>
-<summary><b>Why might an antivirus flag it?</b></summary>
+<summary><b>Why does one engine flag it?</b></summary>
 <br>
 
-SmoothCat uses a low-level mouse hook, because that is how it sees wheel clicks in every app, and the exe is not code-signed. Some heuristic scanners distrust any unsigned program that does this, whatever the program is for. The source is here if you want to check, and you can build the exe yourself.
+The one is Elastic, which marks it "Malicious (moderate confidence)". That is a confidence score, not the name of a known virus.
+
+The likely reason is how SmoothCat works. It uses a low-level mouse hook, because that is how it sees wheel clicks in every app, and the exe is not code-signed. Some heuristic scanners distrust any unsigned program that does this, whatever the program is for. The source is here if you want to check, and you can build the exe yourself.
 
 </details>
 
