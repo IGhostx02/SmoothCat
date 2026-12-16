@@ -13,7 +13,7 @@ The same 24 wheel clicks, first in plain Windows, then with SmoothCat.
 
 <a href="../../releases/latest"><img src="docs/button-download.webp" height="52" alt="Download for Windows"></a>
 &nbsp;
-<a href="#see-it-in-31-seconds"><img src="docs/button-watch-demo.webp" height="52" alt="Watch the 31-second demo"></a>
+<a href="#see-it-in-30-seconds"><img src="docs/button-demo-30s.webp" height="52" alt="Watch the 30-second demo"></a>
 
 Free and open source under the [MIT license](LICENSE). For Windows 10 and 11.
 
@@ -25,9 +25,9 @@ A normal mouse wheel moves the page in jumps. SmoothCat catches each wheel click
 
 It lives in the tray. Set it up once and forget about it.
 
-## See it in 31 seconds
+## See it in 30 seconds
 
-https://github.com/user-attachments/assets/8990525f-ce1d-424f-b26a-055c81097021
+https://github.com/user-attachments/assets/b50ac4f7-5133-4e51-ac21-8f30e5935b26
 
 ## Features
 
