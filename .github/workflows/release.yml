@@ -1,0 +1,88 @@
+# Builds the exe on GitHub's own Windows machines (so anyone can see what went into it),
+# publishes its SHA-256, and, if a VT_API_KEY secret is set, has VirusTotal scan it.
+# Run it by pushing a tag like v1.0.0, or by hand from the Actions tab.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }} # optional: Settings > Secrets and variables > Actions
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust (GNU toolchain, like local builds)
+        shell: bash
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+          echo "C:/msys64/mingw64/bin" >> "$GITHUB_PATH"   # gcc + windres (exe icon)
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Hash
+        id: hash
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/release/smoothcat.exe dist/
+          cd dist
+          sha=$(sha256sum smoothcat.exe | cut -d' ' -f1)
+          echo "$sha  smoothcat.exe" > SHA256SUMS.txt
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: VirusTotal scan
+        if: ${{ env.VT_API_KEY != '' }}
+        shell: bash
+        run: |
+          curl -sS --fail -H "x-apikey: $VT_API_KEY" --form file=@dist/smoothcat.exe \
+            https://www.virustotal.com/api/v3/files > /dev/null
+
+      - name: Release notes
+        shell: bash
+        run: |
+          cat > notes.md <<NOTES
+          ### Verify your download
+
+          This app is not code-signed yet, so Windows SmartScreen may warn the first time you run it
+          (click **More info**, then **Run anyway**). Before you do, you can check the file is exactly
+          the one GitHub built from this source:
+
+          | File | SHA-256 |
+          |---|---|
+          | \`smoothcat.exe\` | \`${{ steps.hash.outputs.sha }}\` |
+
+          - **Antivirus scan:** [VirusTotal report](https://www.virustotal.com/gui/file/${{ steps.hash.outputs.sha }})
+          - **Check the hash yourself** (PowerShell): \`Get-FileHash .\\smoothcat.exe\`
+          - **Built by:** [this workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          NOTES
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: notes.md
+          files: |
+            dist/smoothcat.exe
+            dist/SHA256SUMS.txt
+
+      - name: Keep the build (manual runs)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoothcat
+          path: |
+            dist/
+            notes.md

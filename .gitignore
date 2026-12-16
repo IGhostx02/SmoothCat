@@ -1,0 +1,14 @@
+/target
+# local build output and measurement scratch
+/latest
+/measure
+*.csv
+# designer handoff and working notes (kept outside the repo)
+/handoff-new
+/docs/redesign-prompt.md
+
+# stray copy of the handoff folder
+/--/
+/assets/promo/cat-sheet2-x4.png
+/readme-redesign-kit
+/readme-redesign-kit.zip
