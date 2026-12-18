@@ -975,11 +975,17 @@ fn fonts(ctx: &egui::Context) {
     });
 }
 
-fn window_visible() -> bool {
+/// Endless animations run at ~30 fps; uncapped they draw at the monitor's rate (240 Hz: a whole core).
+const FRAME: std::time::Duration = std::time::Duration::from_millis(33);
+
+/// The window the user is working in: not in the tray, minimized, or behind another app.
+/// Every endless animation must check this, or it keeps a window nobody sees busy.
+/// Asks Windows, because egui's own focus flag can go stale when the window is reopened from the tray.
+fn window_in_front() -> bool {
     let title: Vec<u16> = TITLE.encode_utf16().chain([0]).collect();
     unsafe {
         let h = FindWindowW(std::ptr::null(), title.as_ptr());
-        !h.is_null() && windows_sys::Win32::UI::WindowsAndMessaging::IsWindowVisible(h) != 0
+        !h.is_null() && windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() == h && windows_sys::Win32::UI::WindowsAndMessaging::IsIconic(h) == 0
     }
 }
 
@@ -1094,9 +1100,9 @@ impl eframe::App for App {
         let now = ctx.input(|i| i.time);
         let dt = ((now - self.last_time) as f32).clamp(0.0, 0.05);
         self.last_time = now;
-        let visible = window_visible();
         // Smoothing off freezes every sparkle where it is (no reset); on resumes from there.
-        let moving = cfg.enabled && visible && animations_on();
+        // They also rest while another app is in front: no CPU for a window nobody is using.
+        let moving = cfg.enabled && window_in_front() && animations_on();
         if moving {
             self.star_t += dt;
             step_stars(&mut self.stars, dt, self.star_t);
@@ -1166,9 +1172,11 @@ impl eframe::App for App {
                 rearm_hotkey();
             }
         }
-        // keeps "last scrolled in" and the hotkey state fresh; egui repaints on input by itself
-        // ~30 fps while sparkles drift; otherwise just keep "last scrolled in" and the hotkey state fresh
-        ctx.request_repaint_after(std::time::Duration::from_millis(if moving { 33 } else { 500 }));
+        // ~30 fps while sparkles drift; otherwise egui repaints on input and main.rs window_heartbeat
+        // refreshes twice a second, only while the window is on screen
+        if moving {
+            ctx.request_repaint_after(FRAME);
+        }
     }
 }
 
@@ -1731,8 +1739,8 @@ impl App {
         if upd {
             let t = if animations_on() { (ui.input(|i| i.time) / 5.0).fract() as f32 } else { 0.0 };
             flow_ring(&p, r, 12.0, t);
-            if t != 0.0 {
-                ui.ctx().request_repaint();
+            if t != 0.0 && window_in_front() {
+                ui.ctx().request_repaint_after(FRAME);
             }
         }
         if resp.clicked() {
@@ -1847,8 +1855,8 @@ impl App {
                 Upd::Error => Upd::UpToDate,
             });
         }
-        if self.upd() == Upd::Checking {
-            ctx.request_repaint();
+        if self.upd() == Upd::Checking && window_in_front() {
+            ctx.request_repaint_after(FRAME);
         }
     }
 

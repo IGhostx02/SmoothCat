@@ -135,6 +135,56 @@ fn show_window(show: bool, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+/// Runs 4 times a second. On screen: refresh the window every 500 ms ("last scrolled in", hotkey state).
+/// Hidden or minimized: keep it asleep.
+///
+/// Windows never sends WM_PAINT to a hidden window, but eframe 0.29 polls without pause until a
+/// requested repaint arrives: closed to the tray, that burned a whole CPU core. When the hidden
+/// window's thread is spinning, hand it that WM_PAINT so it goes back to sleep.
+/// `busy`: the thread's CPU time at the last call. Drop the WM_PAINT part once eframe handles hidden windows.
+/// `ticks`: calls since it was hidden (after 2 s its memory goes back to Windows); -1/-2 while on screen.
+fn window_heartbeat(busy: &mut u64, ticks: &mut i32) {
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId, GetThreadTimes, OpenThread, SetProcessWorkingSetSize, THREAD_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsIconic, IsWindowVisible, PostMessageW, WM_PAINT};
+    let title: Vec<u16> = TITLE.encode_utf16().chain([0]).collect();
+    unsafe {
+        let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+        let mut pid = 0;
+        let tid = GetWindowThreadProcessId(hwnd, &mut pid);
+        if tid == 0 || pid != GetCurrentProcessId() {
+            return;
+        }
+        if IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 {
+            *ticks = if *ticks == -1 { -2 } else { -1 };
+            if let (-1, Some(ctx)) = (*ticks, update::CTX.get()) {
+                ctx.request_repaint();
+            }
+            return;
+        }
+        *ticks = (*ticks).max(0).saturating_add(1);
+        if *ticks == 8 {
+            SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+        }
+        let h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, tid);
+        if h.is_null() {
+            return;
+        }
+        let mut t: [FILETIME; 4] = std::mem::zeroed(); // created, exited, kernel, user
+        let [c, e, k, u] = &mut t;
+        let ok = GetThreadTimes(h, c, e, k, u) != 0;
+        CloseHandle(h);
+        if !ok {
+            return;
+        }
+        let total: u64 = [t[2], t[3]].iter().map(|f| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64).sum();
+        // 100 ns units: more than 60 ms of work in the last 250 ms
+        if total.saturating_sub(std::mem::replace(busy, total)) > 600_000 {
+            PostMessageW(hwnd, WM_PAINT, 0, 0);
+        }
+    }
+}
+
 // ---------- tray ----------
 
 // Raw RGBA made by assets/make_icons.py: the cat-head icon for the tray (it reads at 16 px),
@@ -319,9 +369,13 @@ fn main() -> eframe::Result {
     update::auto_loop();
     hotkey_thread();
     // keep last_app() current while the window is closed (it is only read on demand otherwise)
-    std::thread::spawn(|| loop {
-        last_app();
-        std::thread::sleep(std::time::Duration::from_millis(250));
+    std::thread::spawn(|| {
+        let (mut busy, mut ticks) = (0, 0);
+        loop {
+            last_app();
+            window_heartbeat(&mut busy, &mut ticks);
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
     });
     wait_for_taskbar();
 
