@@ -1,6 +1,6 @@
 [package]
 name = "smoothcat"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 
 [dependencies]
@@ -35,4 +35,6 @@ stalltest = [] # test-only: a tagged wheel event hangs the hook so Windows drops
 
 [profile.release]
 opt-level = 3
+lto = true # with one codegen unit: less than half the exe size
+codegen-units = 1
 strip = true

@@ -78,7 +78,7 @@ You shouldn't have to take my word for it. Here is what you can check yourself.
 |:--|:--|
 | **Built in public** | GitHub Actions builds every release from the source in this repository. Read [the workflow](.github/workflows/release.yml), or open the exact run linked on each release page. |
 | **Checksum** | Each release lists the SHA-256 of the exe and includes a `SHA256SUMS.txt`. |
-| **Antivirus** | On [VirusTotal](https://www.virustotal.com/gui/file/24cffbeb5698a2c5a3cbe2fc159025f41fda2aeff027e75522841feeaa3f6770), **1 of 69** engines flags the 1.0.0 exe. Microsoft, Kaspersky, BitDefender, ESET and Malwarebytes find nothing. Each release page links its own report. |
+| **Antivirus** | Each release page links its own [VirusTotal](https://www.virustotal.com) report. SmoothCat is new and not code-signed, so one or two of the roughly 70 engines may flag it on a guess (names ending in `!ml` mean machine learning, not a known virus). |
 | **Source** | All of it is here, including the part that reads your mouse wheel. |
 
 To check your download, run this in PowerShell and compare the result with the hash on the release page:
