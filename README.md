@@ -88,10 +88,10 @@ Get-FileHash .\smoothcat.exe
 ```
 
 <details>
-<summary><b>Why does one engine flag it?</b></summary>
+<summary><b>What if my antivirus flags it?</b></summary>
 <br>
 
-The one is Elastic, which marks it "Malicious (moderate confidence)". That is a confidence score, not the name of a known virus.
+The 1.0.2 exe scans clean, but one engine flagged each of the two versions before it. Those were guesses by a scoring model, not matches with a known virus, and a new release can set one off again.
 
 The likely reason is how SmoothCat works. It uses a low-level mouse hook, because that is how it sees wheel clicks in every app, and the exe is not code-signed. Some heuristic scanners distrust any unsigned program that does this, whatever the program is for. The source is here if you want to check, and you can build the exe yourself.
 
